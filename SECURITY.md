@@ -4,7 +4,7 @@
 
 Please **do not** open a public GitHub issue for security vulnerabilities.
 
-Instead, report vulnerabilities privately using [GitHub Security Advisories](https://github.com/sshloktiwarii/mcpguard/security/advisories/new). Include:
+Instead, report vulnerabilities privately through this repository's GitHub Security Advisories tab (`Security` → `Advisories` → `Report a vulnerability`). Include:
 - Affected version or commit SHA
 - Minimal reproduction steps or proof of concept
 - Impact summary (e.g., lockfile bypass, secret leak in trace, origin-check bypass)
