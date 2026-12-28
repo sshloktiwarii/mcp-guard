@@ -1,34 +1,23 @@
 # mcpguard
 
-[![CI](https://github.com/sshloktiwarii/mcpguard/actions/workflows/ci.yml/badge.svg)](https://github.com/sshloktiwarii/mcpguard/actions/workflows/ci.yml)
-[![Release](https://github.com/sshloktiwarii/mcpguard/actions/workflows/release.yml/badge.svg)](https://github.com/sshloktiwarii/mcpguard/actions/workflows/release.yml)
+Local Go proxy for Model Context Protocol (MCP) servers over stdio, SSE, and Streamable HTTP. It runs as a single static binary with two direct dependencies (`github.com/sergi/go-diff` and `github.com/tiktoken-go/tokenizer`) and no cloud relay or telemetry.
 
-Local Go proxy for Model Context Protocol (MCP) servers over stdio, SSE, and Streamable HTTP. It has no cloud relay, telemetry, or external runtime dependencies.
+![mcpguard demo showing audit, lock, verify drift catch, and wrap --slim](docs/demo.gif)
 
-```text
-$ mcpguard audit -- npx -y @modelcontextprotocol/server-filesystem /tmp
-Total: ~4,842 tok (est., cl100k_base) across 18 tools
+## What happens in the demo
 
-$ mcpguard verify -- npx -y @modelcontextprotocol/server-filesystem /tmp
-# 1-word edit in description -> exits 1 (schema drift detected)
+MCP clients inject every tool schema from a server into the model context at startup, and upstream servers can change those descriptions between runs. The demo walks through the four commands that address those risks:
 
-$ mcpguard wrap --slim -- npx -y @modelcontextprotocol/server-filesystem /tmp
-# exposes only search_tools + call_tool at startup
-```
+1. **Audit (`mcpguard audit`)**: prints `cl100k_base` token estimates (marked with `~`) and short SHA-256 digests so you see startup context cost before connecting. Exits `0`.
+2. **Lock (`mcpguard lock`)**: pins `{name, title, description, inputSchema, outputSchema, annotations, _meta}` (plus optional prompts and resources) into `mcp.lock` using RFC 8785 (JCS) canonical JSON and SHA-256. Supports Ed25519 signing with `--sign-key`.
+3. **Verify (`mcpguard verify`)**: checks live server output against `mcp.lock` and exits `1` on drift. A one-word edit in `read_file` (`"local"` to `"remote"`) fails closed with a unified diff for CI or startup gating.
+4. **Wrap (`mcpguard wrap --slim`)**: replaces startup `tools/list` with `search_tools` (pure-Go BM25 ranking over names, descriptions, and parameters) and `call_tool`, cutting the `filesystem` server from 18 startup tools down to 2.
 
-<!-- Optional terminal demo: drop a recorded GIF at docs/demo.gif and reference it here. -->
-
-It does five things:
-
-- Audits startup tool-schema token cost using `cl100k_base` (labeled as `~` estimates) with short SHA-256 digests and lock status.
-- Pins `{name, title, description, inputSchema, outputSchema, annotations, _meta}` with RFC 8785 (JCS) canonical JSON and SHA-256 in `mcp.lock`, with optional Ed25519 signing.
-- Enforces `--allow` on both `tools/list` responses and outbound `tools/call` requests, with optional `--sandbox` using macOS Seatbelt (`sandbox-exec`) or Linux bubblewrap (`bwrap`); network egress is not restricted by default.
-- Redacts secrets in headers, URLs (queries, fragments, userinfo, nested `redirect_uri`), JSON batch arrays, known token prefixes, PEM keys, and high-entropy strings before writing `--trace` logs (`0600`) or child stderr, plus opt-in `--redact-io` for live JSON-RPC payloads.
-- Supports `--slim` mode to replace `tools/list` with `search_tools` and `call_tool` on startup, and opt-in `--warn-destructive` (best-effort regex warning on stderr, off by default, not a security boundary).
+Beyond those four steps, `mcpguard wrap` also enforces `--allow` on both `tools/list` and outbound `tools/call`, redacts secrets before writing `--trace` logs (`0600`) or child stderr (with opt-in `--redact-io` for live JSON-RPC payloads), chains trace records with `--hash-chain`, aggregates multiple stdio servers through `--config`, and wraps stdio processes with `--sandbox` on macOS (`sandbox-exec`) or Linux (`bwrap`).
 
 ## Install
 
-Download static binaries for macOS, Linux, and Windows (`amd64` and `arm64`) from [GitHub Releases](https://github.com/sshloktiwarii/mcpguard/releases), or build from source with Go 1.25+:
+Build from source with Go 1.25+, or download static binaries for macOS, Linux, and Windows (`amd64` and `arm64`) from the project's GitHub Releases page.
 
 ```bash
 go build -o mcpguard ./cmd/mcpguard
@@ -38,7 +27,7 @@ go build -o mcpguard ./cmd/mcpguard
 
 ```bash
 # Audit startup token cost (exits 0; use verify to gate CI)
-mcpguard audit --lock-file mcp.lock -- python -m my_mcp_server
+mcpguard audit -- npx -y @modelcontextprotocol/server-filesystem /tmp
 mcpguard audit --format json --lock-file mcp.lock -- python -m my_mcp_server
 
 # Pin tool schemas atomically to mcp.lock (supports nextCursor pagination)
@@ -59,12 +48,20 @@ mcpguard init --lock
 mcpguard init --bin /usr/local/bin/mcpguard --config ~/.cursor/mcp.json
 mcpguard init --undo
 
-# Run the proxy with allowlisting, slim mode, live redaction, and hash-chained tracing
+# Proxy with allowlisting, slim mode, live redaction, and hash-chained tracing
 mcpguard wrap --slim --allow read_file --redact-io --warn-destructive --trace trace.jsonl --hash-chain -- python -m my_mcp_server
-# Sandbox stdio servers with macOS Seatbelt (sandbox-exec) or Linux bubblewrap (bwrap); network egress is not restricted by default
+
+# Aggregate multiple stdio servers from one mcpServers JSON config
+mcpguard wrap --slim --config servers.json
+
+# Sandbox stdio servers with macOS sandbox-exec or Linux bwrap (network egress is not restricted by default)
 mcpguard wrap --sandbox -- npx -y @modelcontextprotocol/server-filesystem /tmp
+
+# Verify a hash-chained trace file
 mcpguard trace-verify --trace trace.jsonl
 ```
+
+`--warn-destructive` is off by default and uses regex matching on stderr only; it is a typo guardrail, not a security boundary.
 
 ## Sample audit output
 
@@ -110,14 +107,14 @@ Measured with `mcpguard audit --format json` across 8 public Node (`npx`) and Py
 | `puppeteer` | 7 | ~516 |
 | `fetch` | 1 | ~309 |
 
-## How `mcpguard` compares
+## Comparison
 
-| Tool | Primary strength | Where it wins over `mcpguard` | Where `mcpguard` wins |
+| Tool | Primary strength | Where it beats `mcpguard` | Where `mcpguard` fits better |
 | --- | --- | --- | --- |
-| **Pipelock** | Runtime egress/DLP proxy for agents | Deeper response scanning & prompt-injection/DLP policies | Tiny 2-dep Go binary, RFC 8785 lockfile + Ed25519 pinning, `--slim` token audit |
-| **Snyk Agent Scan** | Static & CI security scanning | Broad vulnerability/rule database across agent configs | Local proxy enforcement (`--allow`, `--sandbox`, `--hash-chain`) + token diet |
-| **mcp-slim** | Semantic tool discovery / context savings | Stronger embedding-based tool ranking | Zero ML runtime, instant cold start, combined with cryptographic schema pinning |
-| **Docker MCP Gateway** | Containerized MCP server management | Full container isolation & centralized registry/UI | No Docker daemon required; single binary drop-in for local stdio/HTTP servers |
+| **Pipelock** | Runtime egress and DLP proxy for agents | Deeper response scanning and prompt-injection/DLP policies | Two-dependency Go binary, RFC 8785 lockfile with Ed25519 signing, `--slim` token audit |
+| **Snyk Agent Scan** | Static and CI security scanning | Broad vulnerability and rule database across agent configs | Local proxy enforcement (`--allow`, `--sandbox`, `--hash-chain`) and startup token reduction |
+| **mcp-slim** | Semantic tool discovery | Embedding-based tool ranking | Zero ML runtime, instant cold start, combined with schema pinning |
+| **Docker MCP Gateway** | Containerized MCP server management | Container isolation and centralized registry UI | No Docker daemon required; single-binary drop-in for local stdio and HTTP servers |
 
 ## Exit codes
 
@@ -126,6 +123,16 @@ Measured with `mcpguard audit --format json` across 8 public Node (`npx`) and Py
 | `0` | OK |
 | `1` | Schema drift, missing/empty lockfile, invalid signature, broken trace chain, or blocked policy |
 | `2` | Configuration or transport error |
+
+## Security guarantees and limits
+
+- No cloud egress, telemetry, or relay endpoints.
+- Unbuffered SSE and Streamable HTTP streaming with a 10 MiB per-frame/body cap (fails closed).
+- Same-origin checks on SSE `event: endpoint` updates and HTTP redirects.
+- Fail-closed verification on missing or empty `mcp.lock`, server mismatch, duplicate JSON keys, and duplicate tool names.
+- Trace files are opened with mode `0600`. Trace logs, stored `mcp.lock` schemas, and child stderr pass through `internal/redact`, covering headers, URLs (queries, fragments, userinfo, nested `redirect_uri`), JSON batch arrays, known token prefixes, PEM keys, and high-entropy strings.
+- Token counts include `~` and `cl100k_base` so estimates are not read as exact model counts.
+- See [THREAT_MODEL.md](THREAT_MODEL.md) for explicit non-goals (semantic prompt injection, compromised host OS, obfuscated commands, and network egress under `--sandbox`).
 
 ## Development
 
@@ -136,15 +143,8 @@ make bench
 make build
 ```
 
-## Security guarantees
-
-- Zero cloud egress, telemetry, or relay endpoints.
-- Unbuffered SSE and Streamable HTTP streaming with a 10 MiB per-frame/body cap (fails closed).
-- Same-origin checks on SSE `event: endpoint` updates and HTTP redirects.
-- Fail-closed verification on missing or empty `mcp.lock`, server mismatch, duplicate JSON keys, and duplicate tool names.
-- Trace files are opened with mode `0600`. Trace logs, stored `mcp.lock` schemas, and child stderr pass through `internal/redact`.
-- Token counts include `~` and `cl100k_base` so estimates are not mistaken for exact model counts.
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request, [SECURITY.md](SECURITY.md) for vulnerability reports, and [CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## License
 
-MIT. Copyright (c) 2026 Shlok Tiwari.
+MIT. See [LICENSE](LICENSE).
