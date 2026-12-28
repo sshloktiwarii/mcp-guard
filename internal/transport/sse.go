@@ -14,7 +14,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/sshloktiwarii/mcpguard/internal/redact"
+	"github.com/sshloktiwarii/mcp-guard/internal/redact"
 )
 
 // SSETransport handles legacy SSE and Streamable HTTP MCP servers with inline policy gating.

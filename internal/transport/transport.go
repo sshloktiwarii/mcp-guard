@@ -13,7 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/sshloktiwarii/mcpguard/internal/redact"
+	"github.com/sshloktiwarii/mcp-guard/internal/redact"
 )
 
 // DefaultMaxFrameBytes bounds individual JSON-RPC/SSE frames and HTTP bodies (10 MiB).

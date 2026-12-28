@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sshloktiwarii/mcpguard/internal/lock"
+	"github.com/sshloktiwarii/mcp-guard/internal/lock"
 )
 
 type pipeCommand struct {

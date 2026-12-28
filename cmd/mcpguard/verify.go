@@ -3,7 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
-	"github.com/sshloktiwarii/mcpguard/internal/lock"
+	"github.com/sshloktiwarii/mcp-guard/internal/lock"
 	"os"
 )
 

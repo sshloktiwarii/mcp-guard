@@ -8,7 +8,7 @@ import (
 	"io"
 	"sync"
 
-	"github.com/sshloktiwarii/mcpguard/internal/redact"
+	"github.com/sshloktiwarii/mcp-guard/internal/redact"
 )
 
 // LockedWriter serializes writes to an io.Writer across goroutines.

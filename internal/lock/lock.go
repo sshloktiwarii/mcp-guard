@@ -17,7 +17,7 @@ import (
 	"unicode/utf16"
 
 	"github.com/sergi/go-diff/diffmatchpatch"
-	"github.com/sshloktiwarii/mcpguard/internal/redact"
+	"github.com/sshloktiwarii/mcp-guard/internal/redact"
 )
 
 // ToolSchema represents all security-relevant fields of an MCP tool definition.

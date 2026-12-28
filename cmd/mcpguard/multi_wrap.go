@@ -11,9 +11,9 @@ import (
 	"os/exec"
 	"sync"
 
-	"github.com/sshloktiwarii/mcpguard/internal/redact"
-	"github.com/sshloktiwarii/mcpguard/internal/sandbox"
-	"github.com/sshloktiwarii/mcpguard/internal/transport"
+	"github.com/sshloktiwarii/mcp-guard/internal/redact"
+	"github.com/sshloktiwarii/mcp-guard/internal/sandbox"
+	"github.com/sshloktiwarii/mcp-guard/internal/transport"
 )
 
 type multiBackend struct {

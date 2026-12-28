@@ -4,8 +4,8 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"github.com/sshloktiwarii/mcpguard/internal/lock"
-	"github.com/sshloktiwarii/mcpguard/internal/tokens"
+	"github.com/sshloktiwarii/mcp-guard/internal/lock"
+	"github.com/sshloktiwarii/mcp-guard/internal/tokens"
 	"os"
 )
 

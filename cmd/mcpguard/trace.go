@@ -3,7 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
-	"github.com/sshloktiwarii/mcpguard/internal/ledger"
+	"github.com/sshloktiwarii/mcp-guard/internal/ledger"
 	"os"
 )
 

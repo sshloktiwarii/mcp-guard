@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sshloktiwarii/mcpguard/internal/redact"
+	"github.com/sshloktiwarii/mcp-guard/internal/redact"
 )
 
 const (

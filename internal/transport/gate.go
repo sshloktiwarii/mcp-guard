@@ -7,9 +7,9 @@ import (
 	"os"
 	"sync"
 
-	"github.com/sshloktiwarii/mcpguard/internal/filter"
-	"github.com/sshloktiwarii/mcpguard/internal/lock"
-	"github.com/sshloktiwarii/mcpguard/internal/redact"
+	"github.com/sshloktiwarii/mcp-guard/internal/filter"
+	"github.com/sshloktiwarii/mcp-guard/internal/lock"
+	"github.com/sshloktiwarii/mcp-guard/internal/redact"
 )
 
 type PolicyGate struct {

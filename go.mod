@@ -1,4 +1,4 @@
-module github.com/sshloktiwarii/mcpguard
+module github.com/sshloktiwarii/mcp-guard
 
 go 1.25
 

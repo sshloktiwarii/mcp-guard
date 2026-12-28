@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/sshloktiwarii/mcpguard/internal/transport"
+	"github.com/sshloktiwarii/mcp-guard/internal/transport"
 )
 
 func TestMultiWrap_CollisionResolutionAndSlim(t *testing.T) {
